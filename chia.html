@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://html2canvas.hertzen.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
     <title>Fishing Bait Calculator</title>
     <style>
         :root {
@@ -412,8 +413,11 @@
                     { name: 'ნაკელი', price: '' },
                     { name: 'Additional', price: '' }
                 ],
-                ANGLER_COUNT: 7
+                ANGLER_COUNT: 7,
+                MAX_INPUT_LENGTH: 80
             };
+
+            const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
             // DOM Elements cache
             const elements = {};
@@ -468,7 +472,7 @@
                 // Initialize products from DOM
                 const productHeaders = document.querySelectorAll('thead th:not(:first-child):not(:last-child)');
                 state.products = Array.from(productHeaders).map((th, index) => ({
-                    name: th.querySelector('.product-name').value,
+                    name: sanitizeText(th.querySelector('.product-name').value, `Product ${index + 1}`),
                     price: th.querySelector('.product-price').value.trim() === '' ? '' : parseFloat(th.querySelector('.product-price').value),
                     totalQty: 0
                 }));
@@ -482,6 +486,32 @@
                     })),
                     total: 0
                 }));
+            }
+
+            function sanitizeText(value, fallback = '') {
+                if (typeof value !== 'string') {
+                    return fallback;
+                }
+
+                return value.replace(/\s+/g, ' ').trim().slice(0, CONFIG.MAX_INPUT_LENGTH);
+            }
+
+            function sanitizeNonNegativeNumber(value, fallback = '') {
+                if (value === '') {
+                    return fallback;
+                }
+
+                const num = typeof value === 'number' ? value : parseFloat(value);
+                if (!Number.isFinite(num) || num < 0) {
+                    return fallback;
+                }
+
+                return num;
+            }
+
+            function sanitizeCsvCell(value) {
+                const textValue = String(value ?? '').replace(/"/g, '""');
+                return CSV_FORMULA_PREFIX.test(textValue) ? `'${textValue}` : textValue;
             }
 
             // Rendering functions
@@ -652,7 +682,9 @@
                 const rowIndex = Array.from(row.parentNode.children).indexOf(row);
                 
                 if (rowIndex >= 0) {
-                    state.anglers[rowIndex].name = input.value;
+                    const sanitizedName = sanitizeText(input.value, `Angler ${rowIndex + 1}`);
+                    input.value = sanitizedName;
+                    state.anglers[rowIndex].name = sanitizedName;
                 }
             }
 
@@ -661,7 +693,9 @@
                 const colIndex = Array.from(th.parentNode.children).indexOf(th) - 1;
                 
                 if (colIndex >= 0) {
-                    state.products[colIndex].name = input.value;
+                    const sanitizedProductName = sanitizeText(input.value, `Product ${colIndex + 1}`);
+                    input.value = sanitizedProductName;
+                    state.products[colIndex].name = sanitizedProductName;
                 }
             }
 
@@ -726,7 +760,7 @@
                         throw new Error('Invalid data format');
                     }
                     
-                    state = parsedData;
+                    state = normalizeLoadedState(parsedData);
                     render();
                     showToast('Data loaded successfully!');
                 } catch (error) {
@@ -747,7 +781,7 @@
                 const products = [];
                 document.querySelectorAll('thead th:not(:first-child):not(:last-child)').forEach((th, index) => {
                     products.push({
-                        name: th.querySelector('.product-name').value,
+                        name: sanitizeText(th.querySelector('.product-name').value, `Product ${index + 1}`),
                         price: th.querySelector('.product-price').value.trim() === '' ? '' : parseFloat(th.querySelector('.product-price').value),
                         totalQty: parseInt(document.querySelectorAll('.product-total-qty')[index]?.textContent || '0')
                     });
@@ -759,7 +793,7 @@
                 const anglers = [];
                 document.querySelectorAll('tbody tr:not(.total-row)').forEach(row => {
                     const angler = {
-                        name: row.querySelector('.angler-name').value,
+                        name: sanitizeText(row.querySelector('.angler-name').value, 'Angler'),
                         quantities: [],
                         total: parseFloat(row.querySelector('.angler-total').textContent) || 0
                     };
@@ -777,30 +811,54 @@
             }
 
             function validateSavedData(data) {
-                return data && 
-                       Array.isArray(data.products) && 
-                       Array.isArray(data.anglers) &&
-                       typeof data.totals === 'object';
+                if (!data || !Array.isArray(data.products) || !Array.isArray(data.anglers)) {
+                    return false;
+                }
+
+                return data.products.length === CONFIG.DEFAULT_PRODUCTS.length && data.anglers.length === CONFIG.ANGLER_COUNT;
+            }
+
+            function normalizeLoadedState(data) {
+                return {
+                    products: data.products.map((product, index) => ({
+                        name: sanitizeText(product?.name, CONFIG.DEFAULT_PRODUCTS[index]?.name ?? `Product ${index + 1}`),
+                        price: sanitizeNonNegativeNumber(product?.price, ''),
+                        totalQty: 0
+                    })),
+                    anglers: data.anglers.map((angler, index) => ({
+                        name: sanitizeText(angler?.name, `Angler ${index + 1}`),
+                        quantities: Array.from({ length: CONFIG.DEFAULT_PRODUCTS.length }, (_, qtyIndex) => {
+                            const quantityEntry = angler?.quantities?.[qtyIndex] ?? {};
+                            const normalizedValue = sanitizeNonNegativeNumber(quantityEntry.value, '');
+                            return {
+                                value: normalizedValue === '' ? '' : String(normalizedValue),
+                                price: sanitizeNonNegativeNumber(quantityEntry.price, 0)
+                            };
+                        }),
+                        total: 0
+                    })),
+                    totals: { grandTotal: 0, productTotals: Array(CONFIG.DEFAULT_PRODUCTS.length).fill(0) }
+                };
             }
 
             // Export functions
             function exportToCSV() {
                 try {
-                    const headers = ['Angler Name', ...state.products.map(p => `${p.name} Qty`), 'Total'];
-                    const rows = [headers.join(',')];
+                    const headers = ['Angler Name', ...state.products.map(p => `${sanitizeText(p.name, 'Product')} Qty`), 'Total'];
+                    const rows = [headers.map(cell => `"${sanitizeCsvCell(cell)}"`).join(',')];
                     
                     state.anglers.forEach(angler => {
                         const rowData = [
-                            `"${angler.name.replace(/"/g, '""')}"`,
-                            ...angler.quantities.map(q => q.value || ''),
-                            formatNumber(angler.total, CONFIG.DECIMAL_PLACES)
+                            sanitizeCsvCell(angler.name),
+                            ...angler.quantities.map(q => sanitizeCsvCell(q.value || '')),
+                            sanitizeCsvCell(formatNumber(angler.total, CONFIG.DECIMAL_PLACES))
                         ];
-                        rows.push(rowData.join(','));
+                        rows.push(rowData.map(cell => `"${cell}"`).join(','));
                     });
                     
                     // Add totals row
-                    const totalsRow = ['Totals', ...state.totals.productTotals.map(t => t || ''), ''];
-                    rows.push(totalsRow.join(','));
+                    const totalsRow = ['Totals', ...state.totals.productTotals.map(t => sanitizeCsvCell(t || '')), ''];
+                    rows.push(totalsRow.map(cell => `"${sanitizeCsvCell(cell)}"`).join(','));
                     
                     downloadFile(rows.join('\n'), 'text/csv', 'fishing_calculator.csv');
                 } catch (error) {
@@ -811,6 +869,10 @@
 
             function exportToPNG() {
                 try {
+                    if (typeof html2canvas !== 'function') {
+                        throw new Error('html2canvas is unavailable');
+                    }
+
                     const container = document.createElement('div');
                     container.style.position = 'absolute';
                     container.style.left = '-9999px';

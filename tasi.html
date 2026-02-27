@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://html2canvas.hertzen.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'" />
   <title>Fair Team Picker</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
   <style>
@@ -214,9 +216,9 @@
 </div>
 
 <div class="btn-wrapper">
-  <button id="randomizeBtn" onclick="handleRandomize()">🔄 Randomize</button>
-  <button id="resetBtn" onclick="handleReset()">♻ Reset Reveals</button>
-  <button onclick="exportToPNG()">📷 Export to PNG</button>
+  <button id="randomizeBtn" type="button">🔄 Randomize</button>
+  <button id="resetBtn" type="button">♻ Reset Reveals</button>
+  <button id="exportBtn" type="button">📷 Export to PNG</button>
 </div>
 
 <script>
@@ -248,53 +250,64 @@
     "Individual": "#FB8C00"
   };
 
+  const ZONES = ["A", "B", "C"];
+  const MAX_PER_ZONE = 11;
+
   let currentAssignment = null;
   const revealedTeams = new Set();
   let hasRevealed = false;
   let currentHighlightedTeam = null;
 
   function fisherYates(array) {
-    for (let i = array.length - 1; i > 0; i--) {
+    for (let i = array.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
       [array[i], array[j]] = [array[j], array[i]];
     }
     return array;
   }
 
-  function constrainedRandomAssignment() {
-    const teams = Object.entries(participants);
-    const zoneLists = { A: [], B: [], C: [] };
-    const maxPerZone = 11;
+  function getAllMembers() {
+    return Object.entries(participants).flatMap(([team, members]) => (
+      members.map((name) => ({ name, team }))
+    ));
+  }
 
-    let allMembers = [];
-    for (const [team, members] of teams) {
-      members.forEach(member => allMembers.push({ name: member, team }));
-    }
+  function constrainedRandomAssignment(maxAttempts = 100) {
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const zoneLists = { A: [], B: [], C: [] };
+      const zoneTeamTracker = { A: new Set(), B: new Set(), C: new Set() };
+      const allMembers = fisherYates(getAllMembers());
 
-    fisherYates(allMembers);
+      for (const member of allMembers) {
+        const shuffledZones = fisherYates([...ZONES]);
 
-    const zoneKeys = ["A", "B", "C"];
-    const zoneTeamTracker = { A: new Set(), B: new Set(), C: new Set() };
-
-    for (const member of allMembers) {
-      const shuffledZones = fisherYates([...zoneKeys]);
-      for (const zone of shuffledZones) {
-        if (zoneLists[zone].length < maxPerZone && !zoneTeamTracker[zone].has(member.team)) {
-          zoneLists[zone].push(member);
-          zoneTeamTracker[zone].add(member.team);
-          break;
+        for (const zone of shuffledZones) {
+          const canPlace = zoneLists[zone].length < MAX_PER_ZONE && !zoneTeamTracker[zone].has(member.team);
+          if (canPlace) {
+            zoneLists[zone].push(member);
+            zoneTeamTracker[zone].add(member.team);
+            break;
+          }
         }
+      }
+
+      const assignedCount = Object.values(zoneLists).reduce((sum, list) => sum + list.length, 0);
+      if (assignedCount === allMembers.length) {
+        return zoneLists;
       }
     }
 
-    return zoneLists;
+    throw new Error('Unable to generate a valid team assignment. Please try again.');
   }
 
   function handleRandomize() {
     if (hasRevealed) {
       const confirmReset = confirm("You've already revealed some teams. Randomizing again will reset everything. Continue?");
-      if (!confirmReset) return;
+      if (!confirmReset) {
+        return;
+      }
     }
+
     generateDraw();
   }
 
@@ -304,62 +317,100 @@
     currentHighlightedTeam = null;
     updateTeamButtons();
     updateAllZones();
-    document.getElementById("randomizeBtn").disabled = false;
+    document.getElementById('randomizeBtn').disabled = false;
   }
 
   function generateDraw() {
-    currentAssignment = constrainedRandomAssignment();
-    handleReset(); // Reset reveals when generating new draw
-    updateAllZones();
+    try {
+      currentAssignment = constrainedRandomAssignment();
+      handleReset();
+    } catch (error) {
+      console.error(error);
+      alert('Failed to generate a fair distribution. Please retry.');
+    }
+  }
+
+  function createMemberNode(member, seatNumber, isVisible, isHighlighted) {
+    const color = teamColors[member.team] || '#888';
+    const memberWrapper = document.createElement('div');
+    memberWrapper.className = 'member';
+    memberWrapper.dataset.team = member.team;
+
+    const line = document.createElement('div');
+    line.className = 'participant-line';
+
+    const left = document.createElement('span');
+    const seat = document.createElement('span');
+    seat.className = 'seat-number';
+    seat.textContent = `${seatNumber}.`;
+
+    const name = document.createElement('span');
+    name.className = isVisible ? 'revealed-info' : 'hidden-member';
+    if (isVisible && isHighlighted) {
+      name.classList.add('current-reveal');
+    }
+    if (isVisible) {
+      name.style.color = color;
+    }
+    name.textContent = member.name;
+
+    left.append(seat, name);
+
+    const badge = document.createElement('span');
+    badge.className = 'team-name';
+    badge.style.backgroundColor = `${color}20`;
+    badge.style.border = `1px solid ${color}80`;
+
+    const teamName = document.createElement('span');
+    teamName.className = isVisible ? 'revealed-info' : 'hidden-team';
+    if (isVisible && isHighlighted) {
+      teamName.classList.add('current-reveal');
+    }
+    teamName.textContent = member.team;
+
+    badge.appendChild(teamName);
+    line.append(left, badge);
+    memberWrapper.appendChild(line);
+
+    return memberWrapper;
+  }
+
+  function updateZone(zoneId, members, label, startNumber) {
+    const zone = document.getElementById(zoneId);
+    zone.replaceChildren();
+
+    const heading = document.createElement('h2');
+    heading.textContent = `Zone ${label}`;
+    zone.appendChild(heading);
+
+    members.forEach((member, index) => {
+      const isVisible = revealedTeams.has(member.team);
+      const isHighlighted = member.team === currentHighlightedTeam;
+      zone.appendChild(createMemberNode(member, startNumber + index, isVisible, isHighlighted));
+    });
   }
 
   function updateAllZones() {
-    updateZone("zoneA", currentAssignment.A, "A", 1, false);
-    updateZone("zoneB", currentAssignment.B, "B", 12, false);
-    updateZone("zoneC", currentAssignment.C, "C", 23, false);
-    setTimeout(setupMemberClickHandlers, 100);
-  }
+    if (!currentAssignment) {
+      return;
+    }
 
-  function updateZone(zoneId, members, label, startNumber, showTeamInfo) {
-    const zone = document.getElementById(zoneId);
-    let html = `<h2>Zone ${label}</h2>`;
-    members.forEach((member, i) => {
-      const color = teamColors[member.team] || "#888";
-      const showInfo = showTeamInfo || revealedTeams.has(member.team);
-      const isCurrentlyHighlighted = member.team === currentHighlightedTeam;
-      
-      html += `
-        <div class="member" data-team="${member.team}">
-          <div class="participant-line">
-            <span>
-              <span class="seat-number">${startNumber + i}.</span>
-              ${showInfo ? 
-                `<span class="revealed-info ${isCurrentlyHighlighted ? 'current-reveal' : ''}" style="color: ${color}">${member.name}</span>` : 
-                `<span class="hidden-member">${member.name}</span>`}
-            </span>
-            <span class="team-name" style="background-color: ${color}20; border: 1px solid ${color}80">
-              ${showInfo ? 
-                `<span class="revealed-info ${isCurrentlyHighlighted ? 'current-reveal' : ''}">${member.team}</span>` : 
-                `<span class="hidden-team">${member.team}</span>`}
-            </span>
-          </div>
-        </div>`;
-    });
-    zone.innerHTML = html;
+    updateZone('zoneA', currentAssignment.A, 'A', 1);
+    updateZone('zoneB', currentAssignment.B, 'B', 12);
+    updateZone('zoneC', currentAssignment.C, 'C', 23);
   }
 
   function updateTeamButtons() {
-    const teamButtonsContainer = document.getElementById("teamButtons");
-    teamButtonsContainer.innerHTML = "";
-    
-    Object.keys(participants).forEach(team => {
-      const button = document.createElement("button");
+    const teamButtonsContainer = document.getElementById('teamButtons');
+    teamButtonsContainer.replaceChildren();
+
+    Object.keys(participants).forEach((team) => {
+      const button = document.createElement('button');
       button.className = `team-button ${revealedTeams.has(team) ? 'revealed' : ''}`;
       button.textContent = team;
-      button.style.backgroundColor = teamColors[team] || "#888";
-      button.onclick = () => toggleTeamVisibility(team);
+      button.style.backgroundColor = teamColors[team] || '#888';
       button.disabled = revealedTeams.has(team);
-      
+      button.addEventListener('click', () => toggleTeamVisibility(team));
       teamButtonsContainer.appendChild(button);
     });
   }
@@ -369,87 +420,83 @@
       revealedTeams.add(team);
       hasRevealed = true;
       currentHighlightedTeam = team;
-      
-      document.querySelectorAll(`.member`).forEach(el => {
-        if (el.dataset.team === team) {
-          el.style.animation = 'fadeIn 0.5s ease-out';
-        }
-      });
-      
-      document.getElementById("randomizeBtn").disabled = true;
+      document.getElementById('randomizeBtn').disabled = true;
     }
-    currentHighlightedTeam = revealedTeams.has(team) ? team : null;
+
     updateTeamButtons();
     updateAllZones();
   }
 
   function setupMemberClickHandlers() {
-    document.querySelectorAll('.member').forEach(member => {
-      member.addEventListener('click', function() {
-        const teamName = this.dataset.team;
-        if (teamName && !revealedTeams.has(teamName)) {
-          revealedTeams.add(teamName);
-          this.style.animation = 'fadeIn 0.5s ease-out';
-          updateTeamButtons();
-          updateAllZones();
-        }
-      });
+    document.querySelector('.zones').addEventListener('click', (event) => {
+      const member = event.target.closest('.member');
+      if (!member || !member.dataset.team || revealedTeams.has(member.dataset.team)) {
+        return;
+      }
+
+      toggleTeamVisibility(member.dataset.team);
+      member.style.animation = 'fadeIn 0.5s ease-out';
     });
   }
 
   function exportToPNG() {
-    // Create a temporary div to hold everything we want to export
+    if (typeof html2canvas !== 'function') {
+      alert('PNG export library is unavailable. Please refresh and try again.');
+      return;
+    }
+
     const exportDiv = document.createElement('div');
     exportDiv.style.padding = '20px';
     exportDiv.style.backgroundColor = 'white';
-    
-    // Add title
+
     const title = document.createElement('h1');
     title.textContent = document.querySelector('h1').textContent;
     title.style.textAlign = 'center';
     exportDiv.appendChild(title);
-    
-    // Add team buttons
+
     const buttonsDiv = document.createElement('div');
     buttonsDiv.className = 'team-buttons';
-    Array.from(document.querySelectorAll('.team-button')).forEach(btn => {
+    document.querySelectorAll('.team-button').forEach((btn) => {
       const clone = btn.cloneNode(true);
       clone.style.margin = '5px';
       buttonsDiv.appendChild(clone);
     });
     exportDiv.appendChild(buttonsDiv);
-    
-    // Add zones
+
     const zonesDiv = document.createElement('div');
     zonesDiv.className = 'zones';
     zonesDiv.style.marginTop = '20px';
-    Array.from(document.querySelectorAll('.zone')).forEach(zone => {
-      const clone = zone.cloneNode(true);
-      zonesDiv.appendChild(clone);
-    });
+    document.querySelectorAll('.zone').forEach((zone) => zonesDiv.appendChild(zone.cloneNode(true)));
     exportDiv.appendChild(zonesDiv);
-    
-    // Add to body temporarily
+
     document.body.appendChild(exportDiv);
-    
-    // Use html2canvas to capture
+
     html2canvas(exportDiv, {
       scale: 2,
       logging: false,
       useCORS: true
-    }).then(canvas => {
+    }).then((canvas) => {
       const link = document.createElement('a');
       link.download = 'team-distribution.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
-      
-      // Remove temporary div
-      document.body.removeChild(exportDiv);
+    }).catch((error) => {
+      console.error('Export failed', error);
+      alert('Failed to export PNG. Please try again.');
+    }).finally(() => {
+      exportDiv.remove();
     });
   }
 
-  // Initialize the page
-  generateDraw();
+  function init() {
+    document.getElementById('randomizeBtn').addEventListener('click', handleRandomize);
+    document.getElementById('resetBtn').addEventListener('click', handleReset);
+    document.getElementById('exportBtn').addEventListener('click', exportToPNG);
+    setupMemberClickHandlers();
+    generateDraw();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
 </script>
 <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
 </body>
