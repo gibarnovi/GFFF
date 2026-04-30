@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoFeeder - კლუბის მართვა</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1e2530;
+    --surface3: #252d3a;
+    --border: #30363d;
+    --accent: #2ea043;
+    --accent2: #388bfd;
+    --accent3: #d29922;
+    --danger: #da3633;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #6e7681;
+    --radius: 12px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans Georgian', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* LOGIN */
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 30% 50%, #0d2818 0%, #0d1117 60%);
+    position: relative;
+    overflow: hidden;
+  }
+  #login-screen::before {
+    content: '🎣';
+    position: absolute;
+    font-size: 300px;
+    opacity: 0.04;
+    right: -60px;
+    bottom: -60px;
+  }
+  .login-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 40px;
+    width: 380px;
+    box-shadow: var(--shadow), 0 0 80px rgba(46,160,67,0.08);
+  }
+  .login-logo {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .login-logo .fish-icon { font-size: 48px; display: block; margin-bottom: 8px; }
+  .login-logo h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  .login-logo p { color: var(--text2); font-size: 13px; margin-top: 4px; }
+  .role-tabs {
+    display: flex;
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 24px;
+    gap: 4px;
+  }
+  .role-tab {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Noto Sans Georgian', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    background: transparent;
+    color: var(--text2);
+  }
+  .role-tab.active { background: var(--surface2); color: var(--text); }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; color: var(--text2); font-size: 12px; margin-bottom: 6px; font-weight: 600; letter-spacing: 0.5px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Noto Sans Georgian', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Noto Sans Georgian', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #3ab44e; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--surface3); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #e04341; }
+  .btn-warning { background: var(--accent3); color: #000; }
+  .btn-warning:hover { background: #e0a823; }
+  .btn-blue { background: var(--accent2); color: #fff; }
+  .btn-blue:hover { background: #4a9eff; }
+  .btn-full { width: 100%; justify-content: center; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+
+  /* SHELL */
+  #app { display: none; flex-direction: column; min-height: 100vh; }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    gap: 16px;
+  }
+  .header-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--accent);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 16px;
+  }
+  nav { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+  nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    font-family: 'Noto Sans Georgian', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--surface2); color: var(--accent); }
+  .header-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  .user-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .role-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .role-dot.member { background: var(--accent2); }
+
+  main { flex: 1; padding: 24px; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-header { margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: gap; gap: 12px; }
+  .page-title { font-size: 22px; font-weight: 700; }
+  .page-subtitle { color: var(--text2); font-size: 13px; margin-top: 4px; }
+
+  /* STATS CARDS */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.green::before { background: var(--accent); }
+  .stat-card.blue::before { background: var(--accent2); }
+  .stat-card.yellow::before { background: var(--accent3); }
+  .stat-card.red::before { background: var(--danger); }
+  .stat-icon { font-size: 28px; margin-bottom: 12px; }
+  .stat-value { font-size: 32px; font-weight: 800; line-height: 1; }
+  .stat-label { color: var(--text2); font-size: 12px; margin-top: 6px; }
+
+  /* TABLE */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--surface2); }
+  th { padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text2); letter-spacing: 0.5px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .empty-row td { text-align: center; color: var(--text3); padding: 40px; }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-green { background: rgba(46,160,67,0.15); color: #3fb950; }
+  .badge-red { background: rgba(218,54,51,0.15); color: #f85149; }
+  .badge-yellow { background: rgba(210,153,34,0.15); color: #e3b341; }
+  .badge-blue { background: rgba(56,139,253,0.15); color: #79c0ff; }
+  .badge-gray { background: rgba(139,148,158,0.15); color: #8b949e; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 90%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+  }
+  .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 24px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  /* PAYMENT GRID */
+  .payment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .payment-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .payment-card:hover { border-color: var(--accent2); }
+  .payment-card-name { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .payment-card-phone { color: var(--text2); font-size: 12px; margin-bottom: 16px; }
+  .payment-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .payment-row:last-child { border-bottom: none; }
+  .payment-label { font-size: 13px; color: var(--text2); }
+
+  /* LEADERBOARD */
+  .leaderboard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .lb-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--border); transition: background 0.2s; }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-row:hover { background: var(--surface2); }
+  .lb-rank { font-size: 22px; font-weight: 900; width: 36px; text-align: center; }
+  .lb-rank.gold { color: #FFD700; }
+  .lb-rank.silver { color: #C0C0C0; }
+  .lb-rank.bronze { color: #CD7F32; }
+  .lb-name { flex: 1; font-weight: 600; font-size: 15px; }
+  .lb-tournaments { color: var(--text2); font-size: 13px; }
+  .lb-score { font-size: 24px; font-weight: 800; color: var(--accent); }
+  .lb-unit { font-size: 11px; color: var(--text2); margin-left: 2px; }
+
+  /* TOURNAMENT CARD */
+  .tournament-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .tournament-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .tournament-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .tournament-header {
+    padding: 20px;
+    background: linear-gradient(135deg, var(--surface2), var(--surface3));
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .tournament-name { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  .tournament-date { color: var(--text2); font-size: 13px; display: flex; align-items: center; gap: 4px; }
+  .tournament-body { padding: 16px 20px; }
+  .tournament-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .tournament-meta-item { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+  .tournament-meta-label { font-size: 11px; color: var(--text3); margin-bottom: 2px; }
+  .tournament-meta-value { font-size: 14px; font-weight: 600; }
+  .tournament-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* REMINDER */
+  .reminder-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent3);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .reminder-info { flex: 1; }
+  .reminder-name { font-weight: 600; }
+  .reminder-detail { color: var(--text2); font-size: 13px; margin-top: 2px; }
+
+  /* SEARCH */
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .search-input-wrap { position: relative; flex: 1; min-width: 200px; }
+  .search-input-wrap input { padding-left: 36px; }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 14px; }
+
+  /* TOAST */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    color: var(--text);
+    font-size: 13px;
+    box-shadow: var(--shadow);
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+    max-width: 300px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* DIVIDER */
+  .section-divider { margin: 24px 0; border: none; border-top: 1px solid var(--border); }
+
+  /* SCORE INPUT */
+  .score-table td input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    color: var(--text);
+    font-family: 'Noto Sans Georgian', sans-serif;
+    width: 100px;
+    outline: none;
+  }
+  .score-table td input:focus { border-color: var(--accent); }
+
+  .tag { display: inline-block; background: var(--surface3); border-radius: 4px; padding: 2px 8px; font-size: 11px; color: var(--text2); }
+
+  @media (max-width: 600px) {
+    main { padding: 16px; }
+    header { padding: 0 16px; }
+    .modal { padding: 20px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="fish-icon">🎣</span>
+      <h1>GeoFeeder</h1>
+      <p>სათევზაო კლუბის მართვის სისტემა</p>
+    </div>
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="setLoginRole('admin')">⚙️ ადმინი</button>
+      <button class="role-tab" onclick="setLoginRole('member')">👤 წევრი</button>
+    </div>
+    <div class="form-group">
+      <label>მომხმარებელი</label>
+      <input type="text" id="login-user" placeholder="შეიყვანეთ სახელი" value="admin">
+    </div>
+    <div class="form-group">
+      <label>პაროლი</label>
+      <input type="password" id="login-pass" placeholder="••••••" value="admin123" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div id="login-error" style="color:#f85149;font-size:13px;margin-bottom:12px;display:none;">არასწორი მონაცემები</div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()">შესვლა</button>
+    <p style="text-align:center;color:var(--text3);font-size:11px;margin-top:16px;">ადმინი: admin / admin123 &nbsp;|&nbsp; წევრი: member / member123</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="header-logo">🎣 GeoFeeder</div>
+    <nav id="main-nav"></nav>
+    <div class="header-right">
+      <div class="user-badge">
+        <span class="role-dot" id="role-dot"></span>
+        <span id="user-label"></span>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">გასვლა</button>
+    </div>
+  </header>
+  <main>
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">🏠 მთავარი</div>
+          <div class="page-subtitle" id="dashboard-subtitle"></div>
+        </div>
+      </div>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div id="dashboard-content"></div>
+    </div>
+
+    <!-- MEMBERS -->
+    <div class="page" id="page-members">
+      <div class="page-header">
+        <div>
+          <div class="page-title">👥 წევრები</div>
+          <div class="page-subtitle">კლუბის ყველა წევრი</div>
+        </div>
+        <button class="btn btn-primary" id="btn-add-member" onclick="openAddMember()" style="display:none">+ წევრის დამატება</button>
+      </div>
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="ძიება სახელით..." oninput="filterMembers(this.value)">
+        </div>
+        <select id="member-filter-status" onchange="filterMembers()" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:inherit;">
+          <option value="">ყველა სტატუსი</option>
+          <option value="active">აქტიური</option>
+          <option value="inactive">არააქტიური</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>სახელი</th>
+              <th>ტელეფონი</th>
+              <th>სტატუსი</th>
+              <th>წევრობა</th>
+              <th>დარეგისტრირდა</th>
+              <th id="members-actions-th" style="display:none">მოქმედება</th>
+            </tr>
+          </thead>
+          <tbody id="members-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TOURNAMENTS -->
+    <div class="page" id="page-tournaments">
+      <div class="page-header">
+        <div>
+          <div class="page-title">🏆 ტურნირები</div>
+          <div class="page-subtitle">სეზონის ტურნირები</div>
+        </div>
+        <button class="btn btn-primary" id="btn-add-tournament" onclick="openAddTournament()" style="display:none">+ ტურნირის დამატება</button>
+      </div>
+      <div class="tournament-grid" id="tournament-grid"></div>
+    </div>
+
+    <!-- PAYMENTS -->
+    <div class="page" id="page-payments">
+      <div class="page-header">
+        <div>
+          <div class="page-title">💰 გადახდები</div>
+          <div class="page-subtitle">წევრობისა და ტურნირების გადახდები</div>
+        </div>
+      </div>
+      <div id="payments-content"></div>
+    </div>
+
+    <!-- REMINDERS -->
+    <div class="page" id="page-reminders">
+      <div class="page-header">
+        <div>
+          <div class="page-title">🔔 შეხსენებები</div>
+          <div class="page-subtitle">გადაუხდელი თანხების შეხსენება</div>
+        </div>
+        <button class="btn btn-warning" onclick="sendAllReminders()" id="btn-send-all" style="display:none">📨 ყველას შეხსენება</button>
+      </div>
+      <div id="reminders-content"></div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div class="page" id="page-leaderboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">🥇 ლიდერბორდი</div>
+          <div class="page-subtitle">სეზონის რეიტინგი</div>
+        </div>
+      </div>
+      <div id="leaderboard-content"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-member">
+  <div class="modal">
+    <h2 id="modal-member-title">წევრის დამატება</h2>
+    <input type="hidden" id="edit-member-id">
+    <div class="form-group"><label>სრული სახელი *</label><input type="text" id="m-name" placeholder="მაგ: გიორგი კვარაცხელია"></div>
+    <div class="form-group"><label>ტელეფონი *</label><input type="text" id="m-phone" placeholder="5XX XXX XXX"></div>
+    <div class="form-group"><label>ელ-ფოსტა</label><input type="email" id="m-email" placeholder="example@gmail.com"></div>
+    <div class="form-group"><label>სტატუსი</label>
+      <select id="m-status"><option value="active">აქტიური</option><option value="inactive">არააქტიური</option></select>
+    </div>
+    <div class="form-group"><label>შენიშვნა</label><textarea id="m-note" rows="3" placeholder="დამატებითი ინფორმაცია..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-member')">გაუქმება</button>
+      <button class="btn btn-primary" onclick="saveMember()">შენახვა</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-tournament">
+  <div class="modal">
+    <h2 id="modal-tournament-title">ტურნირის დამატება</h2>
+    <input type="hidden" id="edit-tournament-id">
+    <div class="form-group"><label>ტურნირის სახელი *</label><input type="text" id="t-name" placeholder="მაგ: გაზაფხულის ტურნირი #1"></div>
+    <div class="form-group"><label>თარიღი *</label><input type="date" id="t-date"></div>
+    <div class="form-group"><label>ადგილი</label><input type="text" id="t-location" placeholder="მაგ: მტკვარი, ტბა დავიეთი..."></div>
+    <div class="form-group"><label>საწევრო (₾)</label><input type="number" id="t-fee" placeholder="20" min="0"></div>
+    <div class="form-group"><label>სტატუსი</label>
+      <select id="t-status"><option value="upcoming">მოსალოდნელი</option><option value="ongoing">მიმდინარე</option><option value="finished">დასრულებული</option></select>
+    </div>
+    <div class="form-group"><label>აღწერა</label><textarea id="t-desc" rows="2" placeholder="ტურნირის დეტალები..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-tournament')">გაუქმება</button>
+      <button class="btn btn-primary" onclick="saveTournament()">შენახვა</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-scores">
+  <div class="modal" style="max-width:680px">
+    <h2 id="modal-scores-title">შედეგების შეყვანა</h2>
+    <div class="table-wrap score-table" style="margin-bottom:0">
+      <table>
+        <thead><tr><th>წევრი</th><th>ჭერი (კგ)</th><th>ზომა (სმ)</th><th>ქულები</th></tr></thead>
+        <tbody id="scores-tbody"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-scores')">გაუქმება</button>
+      <button class="btn btn-primary" onclick="saveScores()">შედეგების შენახვა</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-reminder">
+  <div class="modal">
+    <h2>📨 შეხსენების გაგზავნა</h2>
+    <div id="reminder-preview" style="background:var(--bg);border-radius:10px;padding:16px;margin-bottom:16px;font-size:13px;line-height:1.7;color:var(--text2);border:1px solid var(--border);"></div>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:16px;">* SMS სისტემა ინტეგრაციისთვის. ახლა ჩვენ ვაჩვენებთ შეტყობინების ტექსტს.</p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-reminder')">დახურვა</button>
+      <button class="btn btn-warning" onclick="confirmSendReminder()">✓ გაგზავნა</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">
+  <span id="toast-icon">✓</span>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ============ STATE ============
+const STORAGE_KEY = 'geofeeder_v1';
+let state = {
+  members: [
+    {id:1,name:'გიორგი კვარაცხელია',phone:'591234567',email:'giorgi@example.com',status:'active',note:'კაპიტანი',joined:'2024-01-10',membershipPaid:true},
+    {id:2,name:'ლევან მაისურაძე',phone:'598765432',email:'levan@example.com',status:'active',note:'',joined:'2024-01-15',membershipPaid:true},
+    {id:3,name:'ნიკა ჩიქოვანი',phone:'593456789',email:'',status:'active',note:'',joined:'2024-02-01',membershipPaid:false},
+    {id:4,name:'დავით გელაშვილი',phone:'577123456',email:'',status:'active',note:'',joined:'2024-02-10',membershipPaid:true},
+    {id:5,name:'ბექა ლომიძე',phone:'555987654',email:'',status:'active',note:'',joined:'2024-03-01',membershipPaid:false},
+    {id:6,name:'სანდრო ხვედელიძე',phone:'599111222',email:'',status:'inactive',note:'',joined:'2024-01-20',membershipPaid:false},
+    {id:7,name:'ზაზა ბერიძე',phone:'577333444',email:'',status:'active',note:'',joined:'2024-02-15',membershipPaid:true},
+    {id:8,name:'გია ქობულია',phone:'591555666',email:'',status:'active',note:'',joined:'2024-03-05',membershipPaid:false},
+  ],
+  tournaments: [
+    {id:1,name:'გაზაფხულის ტურნირი #1',date:'2025-04-05',location:'მტკვარი - თბილისი',fee:30,status:'finished',desc:'სეზონის პირველი ტურნირი'},
+    {id:2,name:'გაზაფხულის ტურნირი #2',date:'2025-05-10',location:'ტბა ბაზალეთი',fee:30,status:'finished',desc:''},
+    {id:3,name:'ზაფხულის ტურნირი #1',date:'2025-06-14',location:'ენგური',fee:40,status:'upcoming',desc:'დიდი ტურნირი პრიზებით'},
+    {id:4,name:'ზაფხულის ტურნირი #2',date:'2025-07-19',location:'რიონი',fee:40,status:'upcoming',desc:''},
+    {id:5,name:'სეზონის ფინალი',date:'2025-09-06',location:'ჩ/დ',fee:50,status:'upcoming',desc:'სეზონის ჩემპიონი'},
+  ],
+  payments: {},
+  scores: {},
+  nextMemberId: 9,
+  nextTournamentId: 6,
+};
+let currentUser = null;
+let currentRole = null;
+let reminderTarget = null;
+let currentScoresTournamentId = null;
+
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) state = JSON.parse(s);
+  } catch(e){}
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+}
+loadState();
+
+// ============ LOGIN ============
+let loginRole = 'admin';
+function setLoginRole(role) {
+  loginRole = role;
+  document.querySelectorAll('.role-tab').forEach((t,i)=>t.classList.toggle('active',i===(role==='admin'?0:1)));
+  document.getElementById('login-user').value = role === 'admin' ? 'admin' : 'member';
+  document.getElementById('login-pass').value = role === 'admin' ? 'admin123' : 'member123';
+}
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value.trim();
+  const err = document.getElementById('login-error');
+  if ((u==='admin'&&p==='admin123') || (loginRole==='admin'&&u==='admin'&&p==='admin123')) {
+    currentUser='ადმინი'; currentRole='admin'; showApp();
+  } else if (p==='member123') {
+    const m = state.members.find(m=>m.name.toLowerCase().startsWith(u.toLowerCase())) || {name:u};
+    currentUser = m.name; currentRole='member'; showApp();
+  } else {
+    err.style.display='block'; return;
+  }
+  err.style.display='none';
+}
+function logout() {
+  currentUser=null;currentRole=null;
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+}
+function showApp() {
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  const dot = document.getElementById('role-dot');
+  dot.className = 'role-dot' + (currentRole==='member'?' member':'');
+  document.getElementById('user-label').textContent = currentUser;
+  buildNav();
+  showPage('dashboard');
+}
+
+// ============ NAV ============
+const pages = [
+  {id:'dashboard',label:'🏠 მთავარი',roles:['admin','member']},
+  {id:'members',label:'👥 წევრები',roles:['admin','member']},
+  {id:'tournaments',label:'🏆 ტურნირები',roles:['admin','member']},
+  {id:'payments',label:'💰 გადახდები',roles:['admin']},
+  {id:'reminders',label:'🔔 შეხსენებები',roles:['admin']},
+  {id:'leaderboard',label:'🥇 ლიდერბორდი',roles:['admin','member']},
+];
+function buildNav() {
+  const nav = document.getElementById('main-nav');
+  nav.innerHTML = '';
+  pages.filter(p=>p.roles.includes(currentRole)).forEach(p=>{
+    const b=document.createElement('button');
+    b.className='nav-btn';b.id='nav-'+p.id;
+    b.textContent=p.label;
+    b.onclick=()=>showPage(p.id);
+    nav.appendChild(b);
+  });
+}
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const pg=document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  const nb=document.getElementById('nav-'+id);
+  if(nb) nb.classList.add('active');
+  renders[id]&&renders[id]();
+}
+
+// ============ HELPERS ============
+function fmt(date){return date?new Date(date).toLocaleDateString('ka-GE',{day:'2-digit',month:'2-digit',year:'numeric'}):'';}
+function getPayment(memberId, key) {
+  const k=`${memberId}_${key}`;
+  return state.payments[k]||false;
+}
+function setPayment(memberId, key, val) {
+  state.payments[`${memberId}_${key}`]=val;
+  saveState();
+}
+function activeMembers() { return state.members.filter(m=>m.status==='active'); }
+
+// ============ RENDERS ============
+const renders = {};
+
+renders.dashboard = function() {
+  const am = activeMembers();
+  const membershipPaid = state.members.filter(m=>m.membershipPaid).length;
+  const membershipUnpaid = state.members.filter(m=>!m.membershipPaid&&m.status==='active').length;
+  const upcoming = state.tournaments.filter(t=>t.status==='upcoming').length;
+  const finished = state.tournaments.filter(t=>t.status==='finished').length;
+
+  document.getElementById('dashboard-subtitle').textContent = `კეთილი იყოს თქვენი მობრძანება, ${currentUser}!`;
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card green"><div class="stat-icon">👥</div><div class="stat-value">${state.members.length}</div><div class="stat-label">სულ წევრები</div></div>
+    <div class="stat-card blue"><div class="stat-icon">🏆</div><div class="stat-value">${state.tournaments.length}</div><div class="stat-label">ტურნირები</div></div>
+    <div class="stat-card yellow"><div class="stat-icon">📅</div><div class="stat-value">${upcoming}</div><div class="stat-label">მოსალოდნელი</div></div>
+    <div class="stat-card ${membershipUnpaid>0?'red':'green'}"><div class="stat-icon">⚠️</div><div class="stat-value">${membershipUnpaid}</div><div class="stat-label">გადაუხდელი საწევრო</div></div>
+  `;
+
+  const next = state.tournaments.filter(t=>t.status==='upcoming').sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
+  let dc = '';
+  if(next) {
+    dc += `<div style="background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:20px;margin-bottom:20px;max-width:500px">
+      <div style="font-size:11px;color:var(--accent);font-weight:700;letter-spacing:1px;margin-bottom:8px">▶ შემდეგი ტურნირი</div>
+      <div style="font-size:18px;font-weight:700;margin-bottom:4px">${next.name}</div>
+      <div style="color:var(--text2);font-size:13px">📅 ${fmt(next.date)} &nbsp;|&nbsp; 📍 ${next.location||'—'} &nbsp;|&nbsp; 💰 ${next.fee||0}₾</div>
+    </div>`;
+  }
+
+  if(currentRole==='admin') {
+    const unpaid = state.members.filter(m=>m.status==='active'&&!m.membershipPaid);
+    if(unpaid.length) {
+      dc += `<div style="margin-bottom:16px"><div style="font-size:15px;font-weight:700;margin-bottom:12px">⚠️ საწევრო გადასახდელი (${unpaid.length})</div>`;
+      unpaid.slice(0,4).forEach(m=>{
+        dc += `<div class="reminder-card"><div class="reminder-info"><div class="reminder-name">${m.name}</div><div class="reminder-detail">📞 ${m.phone}</div></div>
+        <button class="btn btn-warning btn-sm" onclick="quickPayMembership(${m.id})">გადახდა ✓</button></div>`;
+      });
+      dc += `</div>`;
+    }
+  }
+  document.getElementById('dashboard-content').innerHTML = dc;
+};
+
+function quickPayMembership(id) {
+  const m = state.members.find(x=>x.id===id);
+  if(m){m.membershipPaid=true;saveState();renders.dashboard();showToast('✓','საწევრო გადახდილია — '+m.name);}
+}
+
+renders.members = function() {
+  const isAdmin = currentRole==='admin';
+  document.getElementById('btn-add-member').style.display = isAdmin?'inline-flex':'none';
+  document.getElementById('members-actions-th').style.display = isAdmin?'':'none';
+  renderMembersTable(state.members);
+};
+
+let memberSearch='', memberStatusFilter='';
+function filterMembers(val) {
+  if(val!==undefined) memberSearch=val;
+  memberStatusFilter=document.getElementById('member-filter-status')?.value||'';
+  let filtered=state.members;
+  if(memberSearch) filtered=filtered.filter(m=>m.name.toLowerCase().includes(memberSearch.toLowerCase())||m.phone.includes(memberSearch));
+  if(memberStatusFilter) filtered=filtered.filter(m=>m.status===memberStatusFilter);
+  renderMembersTable(filtered);
+}
+function renderMembersTable(members) {
+  const isAdmin=currentRole==='admin';
+  const tbody=document.getElementById('members-tbody');
+  if(!members.length){tbody.innerHTML='<tr class="empty-row"><td colspan="7">წევრები ვერ მოიძებნა</td></tr>';return;}
+  tbody.innerHTML=members.map((m,i)=>`
+    <tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td><strong>${m.name}</strong>${m.note?` <span class="tag">${m.note}</span>`:''}</td>
+      <td><a href="tel:${m.phone}" style="color:var(--accent2);text-decoration:none">📞 ${m.phone}</a></td>
+      <td><span class="badge ${m.status==='active'?'badge-green':'badge-gray'}">${m.status==='active'?'✓ აქტიური':'✗ არააქტიური'}</span></td>
+      <td><span class="badge ${m.membershipPaid?'badge-green':'badge-red'}">${m.membershipPaid?'✓ გადახდილი':'✗ გადასახდელი'}</span></td>
+      <td style="color:var(--text2)">${fmt(m.joined)}</td>
+      ${isAdmin?`<td style="display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" onclick="openEditMember(${m.id})">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteMember(${m.id})">🗑</button>
+      </td>`:''}
+    </tr>`).join('');
+}
+
+function openAddMember(){
+  document.getElementById('modal-member-title').textContent='წევრის დამატება';
+  document.getElementById('edit-member-id').value='';
+  ['m-name','m-phone','m-email','m-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-status').value='active';
+  openModal('modal-member');
+}
+function openEditMember(id){
+  const m=state.members.find(x=>x.id===id); if(!m)return;
+  document.getElementById('modal-member-title').textContent='წევრის რედაქტირება';
+  document.getElementById('edit-member-id').value=id;
+  document.getElementById('m-name').value=m.name;
+  document.getElementById('m-phone').value=m.phone;
+  document.getElementById('m-email').value=m.email||'';
+  document.getElementById('m-status').value=m.status;
+  document.getElementById('m-note').value=m.note||'';
+  openModal('modal-member');
+}
+function saveMember(){
+  const name=document.getElementById('m-name').value.trim();
+  const phone=document.getElementById('m-phone').value.trim();
+  if(!name||!phone){showToast('⚠️','სახელი და ტელეფონი სავალდებულოა');return;}
+  const id=document.getElementById('edit-member-id').value;
+  if(id){
+    const m=state.members.find(x=>x.id==id);
+    if(m){m.name=name;m.phone=phone;m.email=document.getElementById('m-email').value.trim();m.status=document.getElementById('m-status').value;m.note=document.getElementById('m-note').value.trim();}
+    showToast('✓','წევრი განახლდა');
+  } else {
+    state.members.push({id:state.nextMemberId++,name,phone,email:document.getElementById('m-email').value.trim(),status:document.getElementById('m-status').value,note:document.getElementById('m-note').value.trim(),joined:new Date().toISOString().slice(0,10),membershipPaid:false});
+    showToast('✓','წევრი დაემატა');
+  }
+  saveState();closeModal('modal-member');renders.members();
+}
+function deleteMember(id){
+  if(!confirm('ნამდვილად გსურთ წევრის წაშლა?'))return;
+  state.members=state.members.filter(m=>m.id!==id);
+  saveState();renders.members();showToast('🗑','წევრი წაიშალა');
+}
+
+renders.tournaments = function() {
+  const isAdmin=currentRole==='admin';
+  document.getElementById('btn-add-tournament').style.display=isAdmin?'inline-flex':'none';
+  const grid=document.getElementById('tournament-grid');
+  if(!state.tournaments.length){grid.innerHTML='<p style="color:var(--text2)">ტურნირები არ არის</p>';return;}
+  const sorted=[...state.tournaments].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  grid.innerHTML=sorted.map(t=>{
+    const statusBadge=t.status==='finished'?'badge-gray':t.status==='ongoing'?'badge-yellow':'badge-blue';
+    const statusLabel=t.status==='finished'?'✓ დასრულდა':t.status==='ongoing'?'⚡ მიმდინარე':'📅 მოსალოდნელი';
+    const participants = state.members.filter(m=>m.status==='active').filter(m=>getPayment(m.id,'t'+t.id)).length;
+    return `<div class="tournament-card">
+      <div class="tournament-header">
+        <div>
+          <div class="tournament-name">${t.name}</div>
+          <div class="tournament-date">📅 ${fmt(t.date)}</div>
+        </div>
+        <span class="badge ${statusBadge}">${statusLabel}</span>
+      </div>
+      <div class="tournament-body">
+        <div class="tournament-meta">
+          <div class="tournament-meta-item"><div class="tournament-meta-label">ადგილი</div><div class="tournament-meta-value">📍 ${t.location||'—'}</div></div>
+          <div class="tournament-meta-item"><div class="tournament-meta-label">საწევრო</div><div class="tournament-meta-value">💰 ${t.fee||0}₾</div></div>
+          <div class="tournament-meta-item"><div class="tournament-meta-label">მონაწილეები</div><div class="tournament-meta-value">👥 ${participants}</div></div>
+          ${t.desc?`<div class="tournament-meta-item" style="grid-column:span 2"><div class="tournament-meta-label">აღწერა</div><div class="tournament-meta-value" style="font-size:12px;font-weight:400">${t.desc}</div></div>`:''}
+        </div>
+        <div class="tournament-actions">
+          ${isAdmin?`<button class="btn btn-secondary btn-sm" onclick="openEditTournament(${t.id})">✏️ რედაქტირება</button>`:''}
+          ${isAdmin&&t.status==='finished'?`<button class="btn btn-blue btn-sm" onclick="openScores(${t.id})">🏅 შედეგები</button>`:''}
+          ${isAdmin?`<button class="btn btn-danger btn-sm" onclick="deleteTournament(${t.id})">🗑</button>`:''}
+          ${state.scores&&state.scores[t.id]&&Object.keys(state.scores[t.id]).length?`<button class="btn btn-secondary btn-sm" onclick="viewScores(${t.id})">📊 ნახვა</button>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+};
+
+function openAddTournament(){
+  document.getElementById('modal-tournament-title').textContent='ტურნირის დამატება';
+  document.getElementById('edit-tournament-id').value='';
+  ['t-name','t-date','t-location','t-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('t-fee').value='';
+  document.getElementById('t-status').value='upcoming';
+  openModal('modal-tournament');
+}
+function openEditTournament(id){
+  const t=state.tournaments.find(x=>x.id===id);if(!t)return;
+  document.getElementById('modal-tournament-title').textContent='ტურნირის რედაქტირება';
+  document.getElementById('edit-tournament-id').value=id;
+  document.getElementById('t-name').value=t.name;
+  document.getElementById('t-date').value=t.date;
+  document.getElementById('t-location').value=t.location||'';
+  document.getElementById('t-fee').value=t.fee||'';
+  document.getElementById('t-status').value=t.status;
+  document.getElementById('t-desc').value=t.desc||'';
+  openModal('modal-tournament');
+}
+function saveTournament(){
+  const name=document.getElementById('t-name').value.trim();
+  const date=document.getElementById('t-date').value;
+  if(!name||!date){showToast('⚠️','სახელი და თარიღი სავალდებულოა');return;}
+  const id=document.getElementById('edit-tournament-id').value;
+  const data={name,date,location:document.getElementById('t-location').value.trim(),fee:parseFloat(document.getElementById('t-fee').value)||0,status:document.getElementById('t-status').value,desc:document.getElementById('t-desc').value.trim()};
+  if(id){const t=state.tournaments.find(x=>x.id==id);if(t)Object.assign(t,data);showToast('✓','ტურნირი განახლდა');}
+  else{state.tournaments.push({id:state.nextTournamentId++,...data});showToast('✓','ტურნირი დაემატა');}
+  saveState();closeModal('modal-tournament');renders.tournaments();
+}
+function deleteTournament(id){
+  if(!confirm('ნამდვილად გსურთ ტურნირის წაშლა?'))return;
+  state.tournaments=state.tournaments.filter(t=>t.id!==id);
+  saveState();renders.tournaments();showToast('🗑','ტურნირი წაიშალა');
+}
+
+// SCORES
+function openScores(tid){
+  currentScoresTournamentId=tid;
+  const t=state.tournaments.find(x=>x.id===tid);
+  document.getElementById('modal-scores-title').textContent='შედეგები — '+t.name;
+  const members=activeMembers();
+  const existing=(state.scores&&state.scores[tid])||{};
+  document.getElementById('scores-tbody').innerHTML=members.map(m=>`
+    <tr>
+      <td><strong>${m.name}</strong></td>
+      <td><input type="number" step="0.1" min="0" id="sc-weight-${m.id}" value="${existing[m.id]?.weight||''}" placeholder="0.0"></td>
+      <td><input type="number" step="0.1" min="0" id="sc-size-${m.id}" value="${existing[m.id]?.size||''}" placeholder="0.0"></td>
+      <td><input type="number" step="1" min="0" id="sc-points-${m.id}" value="${existing[m.id]?.points||''}" placeholder="0"></td>
+    </tr>`).join('');
+  openModal('modal-scores');
+}
+function saveScores(){
+  const tid=currentScoresTournamentId;
+  if(!state.scores)state.scores={};
+  state.scores[tid]={};
+  activeMembers().forEach(m=>{
+    const w=parseFloat(document.getElementById('sc-weight-'+m.id)?.value)||0;
+    const s=parseFloat(document.getElementById('sc-size-'+m.id)?.value)||0;
+    const p=parseInt(document.getElementById('sc-points-'+m.id)?.value)||0;
+    if(w||s||p) state.scores[tid][m.id]={weight:w,size:s,points:p};
+  });
+  saveState();closeModal('modal-scores');showToast('✓','შედეგები შენახულია');renders.leaderboard&&renders.leaderboard();
+}
+function viewScores(tid){
+  const t=state.tournaments.find(x=>x.id===tid);
+  const sc=state.scores[tid];
+  const rows=Object.entries(sc).map(([mid,s])=>{
+    const m=state.members.find(x=>x.id==mid);
+    return {name:m?m.name:'?',weight:s.weight,size:s.size,points:s.points};
+  }).sort((a,b)=>b.points-a.points||b.weight-a.weight);
+  alert(`📊 ${t.name}\n\n`+rows.map((r,i)=>`${i+1}. ${r.name} — ${r.weight}კგ / ${r.size}სმ / ${r.points}ქ`).join('\n'));
+}
+
+// PAYMENTS
+renders.payments = function() {
+  const members = state.members.filter(m=>m.status==='active');
+  const tournaments = state.tournaments;
+  let html = '';
+  
+  // Membership section
+  html += `<div style="margin-bottom:32px">
+    <div style="font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px">
+      🎫 წლიური საწევრო
+      <span class="badge badge-green">${members.filter(m=>m.membershipPaid).length}/${members.length} გადახდილი</span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>წევრი</th><th>ტელეფონი</th><th>სტატუსი</th><th>მოქმედება</th></tr></thead>
+      <tbody>${members.map(m=>`<tr>
+        <td><strong>${m.name}</strong></td>
+        <td style="color:var(--text2)">${m.phone}</td>
+        <td><span class="badge ${m.membershipPaid?'badge-green':'badge-red'}">${m.membershipPaid?'✓ გადახდილი':'✗ გადასახდელი'}</span></td>
+        <td><button class="btn btn-sm ${m.membershipPaid?'btn-secondary':'btn-primary'}" onclick="toggleMembership(${m.id})">${m.membershipPaid?'↩ გაუქმება':'✓ გადახდილად მონიშვნა'}</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+
+  // Per tournament
+  tournaments.forEach(t=>{
+    const paid=members.filter(m=>getPayment(m.id,'t'+t.id)).length;
+    const revenue=paid*t.fee;
+    html+=`<div style="margin-bottom:28px">
+      <div style="font-size:16px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        🏆 ${t.name}
+        <span class="badge badge-blue">${paid}/${members.length} გადახდილი</span>
+        <span class="badge badge-green">💰 ${revenue}₾ / ${members.length*t.fee}₾</span>
+        <span class="badge ${t.status==='finished'?'badge-gray':t.status==='ongoing'?'badge-yellow':'badge-blue'}">${t.status==='finished'?'დასრულდა':t.status==='ongoing'?'მიმდინარე':'მოსალოდნელი'}</span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>წევრი</th><th>თანხა</th><th>სტატუსი</th><th>მოქმედება</th></tr></thead>
+        <tbody>${members.map(m=>{const p=getPayment(m.id,'t'+t.id);return`<tr>
+          <td><strong>${m.name}</strong></td>
+          <td style="color:var(--accent3)">${t.fee}₾</td>
+          <td><span class="badge ${p?'badge-green':'badge-red'}">${p?'✓ გადახდილი':'✗ გადასახდელი'}</span></td>
+          <td><button class="btn btn-sm ${p?'btn-secondary':'btn-primary'}" onclick="toggleTournamentPayment(${m.id},'t${t.id}')">${p?'↩ გაუქმება':'✓ გადახდილად'}</button></td>
+        </tr>`}).join('')}</tbody>
+      </table></div>
+    </div>`;
+  });
+
+  document.getElementById('payments-content').innerHTML = html;
+};
+
+function toggleMembership(id){
+  const m=state.members.find(x=>x.id===id);
+  if(m){m.membershipPaid=!m.membershipPaid;saveState();renders.payments();showToast('✓',m.membershipPaid?'საწევრო გადახდილად მოინიშნა':'გაუქმდა');}
+}
+function toggleTournamentPayment(memberId,key){
+  const cur=getPayment(memberId,key);
+  setPayment(memberId,key,!cur);
+  renders.payments();
+  showToast('✓',!cur?'გადახდა დაფიქსირდა':'გაუქმდა');
+}
+
+// REMINDERS
+renders.reminders = function() {
+  document.getElementById('btn-send-all').style.display='inline-flex';
+  const members=state.members.filter(m=>m.status==='active');
+  const tournaments=state.tournaments;
+  let unpaid=[];
+  members.forEach(m=>{
+    let dues=[];
+    if(!m.membershipPaid) dues.push('წლიური საწევრო');
+    tournaments.filter(t=>t.status!=='finished').forEach(t=>{
+      if(!getPayment(m.id,'t'+t.id)) dues.push(t.name+` (${t.fee}₾)`);
+    });
+    if(dues.length) unpaid.push({member:m,dues});
+  });
+  if(!unpaid.length){
+    document.getElementById('reminders-content').innerHTML=`<div style="text-align:center;padding:60px;color:var(--accent)"><div style="font-size:48px;margin-bottom:16px">✅</div><div style="font-size:16px;font-weight:600">ყველა გადახდა განხორციელებულია!</div><div style="color:var(--text2);margin-top:8px">გადაუხდელი თანხები არ არის</div></div>`;
+    return;
+  }
+  document.getElementById('reminders-content').innerHTML=unpaid.map(u=>`
+    <div class="reminder-card">
+      <div style="font-size:32px">⚠️</div>
+      <div class="reminder-info">
+        <div class="reminder-name">${u.member.name}</div>
+        <div class="reminder-detail">📞 ${u.member.phone}</div>
+        <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${u.dues.map(d=>`<span class="badge badge-red">✗ ${d}</span>`).join('')}</div>
+      </div>
+      <button class="btn btn-warning btn-sm" onclick="openReminder(${u.member.id})">📨 SMS</button>
+    </div>`).join('');
+};
+
+function openReminder(memberId){
+  const m=state.members.find(x=>x.id===memberId);
+  let dues=[];
+  if(!m.membershipPaid) dues.push('• წლიური საწევრო');
+  state.tournaments.filter(t=>t.status!=='finished').forEach(t=>{
+    if(!getPayment(m.id,'t'+t.id)) dues.push(`• ${t.name} — ${t.fee}₾`);
+  });
+  const text=`გამარჯობა, ${m.name}!\n\nGeoFeeder კლუბიდან შეხსენება:\n\nგადაუხდელი გაქვთ:\n${dues.join('\n')}\n\nგთხოვთ გადაიხადოთ მოახლოებულ ტურნირამდე.\n\nმადლობა! 🎣`;
+  document.getElementById('reminder-preview').textContent=text;
+  reminderTarget=m;
+  openModal('modal-reminder');
+}
+function confirmSendReminder(){
+  closeModal('modal-reminder');
+  showToast('📨',`შეხსენება გაიგზავნა — ${reminderTarget?.name}`);
+}
+function sendAllReminders(){
+  const members=state.members.filter(m=>m.status==='active');
+  let count=0;
+  members.forEach(m=>{
+    let has=!m.membershipPaid||state.tournaments.filter(t=>t.status!=='finished').some(t=>!getPayment(m.id,'t'+t.id));
+    if(has) count++;
+  });
+  showToast('📨',`${count} შეხსენება გაიგზავნა`);
+}
+
+// LEADERBOARD
+renders.leaderboard = function() {
+  const members=activeMembers();
+  const tournaments=state.tournaments;
+  let lb=members.map(m=>{
+    let totalPoints=0,totalWeight=0,tourCount=0;
+    tournaments.forEach(t=>{
+      const sc=state.scores&&state.scores[t.id]&&state.scores[t.id][m.id];
+      if(sc){totalPoints+=sc.points||0;totalWeight+=sc.weight||0;tourCount++;}
+    });
+    return {member:m,totalPoints,totalWeight,tourCount};
+  }).sort((a,b)=>b.totalPoints-a.totalPoints||b.totalWeight-a.totalWeight);
+
+  const rankClass=['gold','silver','bronze'];
+  const rankEmoji=['🥇','🥈','🥉'];
+
+  let html=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
+    <div class="stat-card blue"><div class="stat-icon">🏅</div><div class="stat-value">${tournaments.filter(t=>t.status==='finished').length}</div><div class="stat-label">დასრულებული ტურნირი</div></div>
+    <div class="stat-card yellow"><div class="stat-icon">📅</div><div class="stat-value">${tournaments.filter(t=>t.status==='upcoming').length}</div><div class="stat-label">მოსალოდნელი</div></div>
+  </div>
+  <div class="leaderboard">`;
+
+  lb.forEach((entry,i)=>{
+    const rankDisp=i<3?rankEmoji[i]:`${i+1}`;
+    const cls=i<3?rankClass[i]:'';
+    html+=`<div class="lb-row">
+      <div class="lb-rank ${cls}">${rankDisp}</div>
+      <div class="lb-name">${entry.member.name}</div>
+      <div class="lb-tournaments" style="font-size:12px;color:var(--text2)">${entry.tourCount} ტურნირი</div>
+      <div style="text-align:right">
+        <div class="lb-score">${entry.totalPoints}<span class="lb-unit">ქ</span></div>
+        <div style="font-size:11px;color:var(--text2)">${entry.totalWeight.toFixed(1)} კგ</div>
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+
+  // Per-tournament winners
+  const finished=tournaments.filter(t=>t.status==='finished');
+  if(finished.length){
+    html+=`<hr class="section-divider"><div style="font-size:16px;font-weight:700;margin-bottom:16px">🏆 ტურნირების გამარჯვებულები</div>`;
+    html+=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">`;
+    finished.forEach(t=>{
+      const sc=state.scores&&state.scores[t.id];
+      if(!sc||!Object.keys(sc).length){html+=`<div class="stat-card blue"><div class="stat-label">${t.name}</div><div style="color:var(--text3);font-size:13px;margin-top:8px">შედეგები არ არის</div></div>`;return;}
+      const winner=Object.entries(sc).sort((a,b)=>(b[1].points||0)-(a[1].points||0)||( b[1].weight||0)-(a[1].weight||0))[0];
+      const wm=state.members.find(x=>x.id==winner[0]);
+      html+=`<div class="stat-card yellow"><div class="stat-icon">🥇</div><div style="font-size:13px;color:var(--text2);margin-bottom:4px">${t.name}</div><div style="font-weight:700">${wm?wm.name:'?'}</div><div style="font-size:12px;color:var(--text2)">${winner[1].points}ქ / ${winner[1].weight}კგ</div></div>`;
+    });
+    html+='</div>';
+  }
+
+  document.getElementById('leaderboard-content').innerHTML=html;
+};
+
+// ============ MODAL ============
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// ============ TOAST ============
+let toastTimer;
+function showToast(icon,msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-icon').textContent=icon;
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
